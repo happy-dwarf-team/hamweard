@@ -1,9 +1,10 @@
-# How it works
+# How Hamweard works
 
-For developers: what Hamweard changes in the game, the memory it frees and the windows it
-destroys. What a player gets is in the [README](../README.md).
+For contributors: what Hamweard changes in the game, the memory it frees and the windows it
+destroys. What a player gets is on the [plugin's page](https://anvil.happydwarf.dev/plugins/hamweard/);
+the runs that back this page are in [testing.md](testing.md).
 
-## What it changes in the game
+## Which game code does Hamweard change?
 
 | Site | The game | The plugin |
 | --- | --- | --- |
@@ -19,53 +20,51 @@ destroys. What a player gets is in the [README](../README.md).
 | `0x10F0510`, the main menu's Multiplayer button | opens the multiplayer screen, whatever the game's check says | does nothing after a return in a process that has played |
 | `0x10EB5C0`, the main menu's multiplayer availability | gives the restart reason only with a Paradox session | gives it after a return without one too, so the button's tooltip always says why |
 | `0x14E9030` (GUI manager create), `0x10A0735` (popup window), `0x803270`, `0x81AF10` | create windows, build the campaign GUI | the same, and the plugin notes which windows belong to the campaign |
-| `0x5ED370`, the `if` effect's deleting destructor | frees an `if` effect but not the `else_if`/`else` branches chained to it | while the world resets, a new campaign starts or a save loads, deletes those branches too; elsewhere the stock destructor alone (see [Memory a return used to lose](#memory-a-return-used-to-lose)) |
+| `0x5ED370`, the `if` effect's deleting destructor | frees an `if` effect but not the `else_if`/`else` branches chained to it | while the world resets, a new campaign starts or a save loads, deletes those branches too; elsewhere the stock destructor alone (see [Which leaks does a return fix?](#which-leaks-does-a-return-fix)) |
 | `0x7E9490`, the history's move into a new campaign; `0x7E9820`, the history's destruction; `0x5CF740`, the load of a save | a new campaign deletes the history's effects; a save's load and the reset destroy the history | the same, with the branches freed for their duration; the game's exit stays the stock one |
 | `0x233D8D0`, the country database | each country keeps a table of its idea groups, which the country's destructor never frees | frees the tables with the game's own `delete[]` just before the world reset |
-| `0x93AE10`, `CCountryModifiers`' destructor | rebuilds a country's modifiers in place and frees the list of its subjects' modifiers, but not the modifiers in it | deletes those modifiers first, in the whole game (see [Memory a long campaign lost](#memory-a-long-campaign-lost)) |
+| `0x93AE10`, `CCountryModifiers`' destructor | rebuilds a country's modifiers in place and frees the list of its subjects' modifiers, but not the modifiers in it | deletes those modifiers first, in the whole game (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
 | `0x3296B0`, the assignment of `CCountryModifiers` | copies the list of its subjects' modifiers from the source over its own, without deleting the modifiers in its own; the clear of a country's cached data assigns an empty set this way | after the assignment, deletes each old modifier that neither set holds any more, in the whole game |
-| `0x2E1A30`, the clear of a country | empties the country for its next use; frees the list of its main history but not the dated blocks in it | after the clear, deletes those blocks, except any the clear deleted through its second history list, in the whole game (see [Memory a return used to lose](#memory-a-return-used-to-lose)) |
+| `0x2E1A30`, the clear of a country | empties the country for its next use; frees the list of its main history but not the dated blocks in it | after the clear, deletes those blocks, except any the clear deleted through its second history list, in the whole game (see [Which leaks does a return fix?](#which-leaks-does-a-return-fix)) |
 | `0x8A7AD0`, a Random New World's setup of its land provinces | empties each such province's history from the files by freeing only its list | after the setup, deletes each dated block a province's history no longer holds |
-| `0x2EF4B8`, a country's serial daily update, after its delayed events | fires the delayed events whose days ran out and takes them out of the country's list without deleting them | notes those events, and deletes them after the reset of a return and after a save's load (see [Memory a long campaign lost](#memory-a-long-campaign-lost)) |
-| `0x4748FC`, the center-of-trade modifier update after its `new`; slot 0 of the static modifier's vtable | gives a country a new modifier per center of trade and loses the old ones; deletes a modifier | notes each new one and forgets one the game deletes; after the reset of a return and after a save's load, deletes those of the old world (see [Memory a long campaign lost](#memory-a-long-campaign-lost)) |
-| `0x152AAF0`, the text box's destructor | destroys a text box but not the pan gesture it made, unless the box has a scrollbar | first deletes that gesture, in the whole game, when the box's scrollbar never took it over (see [Memory a long campaign lost](#memory-a-long-campaign-lost)) |
+| `0x2EF4B8`, a country's serial daily update, after its delayed events | fires the delayed events whose days ran out and takes them out of the country's list without deleting them | notes those events, and deletes them after the reset of a return and after a save's load (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
+| `0x4748FC`, the center-of-trade modifier update after its `new`; slot 0 of the static modifier's vtable | gives a country a new modifier per center of trade and loses the old ones; deletes a modifier | notes each new one and forgets one the game deletes; after the reset of a return and after a save's load, deletes those of the old world (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
+| `0x152AAF0`, the text box's destructor | destroys a text box but not the pan gesture it made, unless the box has a scrollbar | first deletes that gesture, in the whole game, when the box's scrollbar never took it over (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
 
-The world's potential corruption flag stays as the game keeps it through its reset. Only
-the `-nudge` reason (2), which the reset flattens to 1, is put back. Earlier versions, like
-the original, cleared the flag after every return.
+The world's potential corruption flag stays as the game keeps it through its reset. Only the
+`-nudge` reason (2), which the reset flattens to 1, is put back. The original clears the flag after
+every return; Hamweard does not.
 
-## Why a return takes a few seconds
+## Why does a return take a few seconds?
 
-A return took 3.5 to 4 seconds in the lab, and about 3 of those are the game's own world reset
+About 3 of the 3.5 to 4 seconds of a return (lab, Steam, no mods) are the game's own world reset
 (`reset_game` in `symbols.toml`). Almost all of that re-reads the databases and the history from
-disk, which is what gives the next campaign a clean start, so the plugin does not skip it.
-Loading a save from the menu is the game's own path, and Hamweard adds nothing to it.
+disk. That is what gives the next campaign a clean start, so Hamweard does not skip it. Loading a
+save from the menu is the game's own path, and Hamweard adds nothing to it.
 
-## Memory a return keeps
+## How much memory does a return keep?
 
-Hamweard frees what the lab found lost in the history and the country files (below): with
-Anbennar that was about 60 MB per **Back** and per campaign. What stays is mostly the last
-campaign's world and GUI (about 35 to 55 MB without mods and 70 to 100 MB with Anbennar after a
-campaign), and a small part of the history of each campaign's countries. In the lab a **Back**
-left about 5 MB with Anbennar and 8 MB without mods, and in a row of returns the game grew by
-about 45 MB per return with Anbennar and 20 MB without mods.
+What stays is mostly the last campaign's world and GUI, and a small part of the history of each
+campaign's countries. The leaks Hamweard frees are [below](#which-leaks-does-a-return-fix): with
+Anbennar the largest was about 60 MB per **Back** and per campaign. In the lab:
 
-A late save costs more: with a save from 1719, without mods, each return after the first kept
-about 45–90 MB, among them part of the save's history and the campaign's windows. With the fixes
-of 19 November 2026 the game's heap keeps about 4 MB more live data per return with that save;
-over the first ten returns it also keeps about 0.5 GB of freed heap space committed, and after
-that the game's memory grows by about 8 MB per return (lab, 20 returns in a row).
+| Case | Kept |
+| --- | --- |
+| The last campaign's world and GUI, after a campaign | about 35 to 55 MB without mods, 70 to 100 MB with Anbennar |
+| A **Back** | about 8 MB without mods, 5 MB with Anbennar |
+| A row of returns | about 20 MB per return without mods, 45 MB with Anbennar |
+| A 1719 save, no mods, 20 returns in a row | about 4 MB more live heap data per return; over the first ten returns about 0.5 GB of freed heap space stays committed; after that about 8 MB per return |
+| A Random New World campaign (1.7.1) | about 16 MB per return |
 
-The time of a return stayed the same over 40 returns in a row. The windows a campaign and the
-main menu leave in the GUI root are destroyed at the next return
-([Windows a campaign leaves behind](#windows-a-campaign-leaves-behind)).
+Below 1 GB of the system's commit limit, a return restarts the game instead. The time of a return
+stayed the same over 40 returns in a row. The windows a campaign and the main menu leave in the GUI
+root are destroyed at the next return ([below](#why-are-a-campaigns-windows-destroyed)).
 
-## Memory a return used to lose
+## Which leaks does a return fix?
 
-The game's reset destroys the history and the countries it read, reads them again, and loses
-part of what it destroys. 1.37.5 restarts the process instead, so there it never adds up. The
-lab found two such leaks with a heap tracer (eu4-engine-lab, 9 November 2026), and three more
-later (18–19 November 2026):
+The game's reset destroys the history and the countries it read, reads them again, and loses part
+of what it destroys. 1.37.5 restarts the process instead, so there it never adds up. Hamweard frees
+each of these at a return (heap tracer in the lab):
 
 - **`else_if`/`else` branches.** The `if` effect's destructor frees the `if` but not the chain
   of branches that follows it in a script (the pointer at `+0xF0`), and nothing else points to
@@ -119,11 +118,21 @@ later (18–19 November 2026):
   countries still live (by then the game has deleted the units and taken each one off its
   agent). It deletes only army agents whose owner is that king and that are not one of its child
   agents, which the king deletes itself.
+- **Rebel factions.** No part of the game deletes the rebel factions the old campaign leaves: about
+  1,300 after the 1719 save and 800 after a new campaign without mods, about 0.5 MB per return after
+  that save (22 November 2026). Hamweard frees them at a return.
 - **Estates' temporary modifiers.** An estate keeps each running change of its influence or
   loyalty (from an event or an interaction, for some years) as an object of its own, and deletes
   it when it runs out, but the estate's destructor frees only the list that holds them, so every
   return lost the ones still running. Just before the reset destroys the countries, the plugin
   deletes them the way an estate deletes one that ran out, and empties the lists.
+- **Since 1.7.1:** the relations of the diplomatic history and the trade node definitions (about
+  0.2 MB per return; [#124](https://github.com/happy-dwarf-team/hamweard/issues/124),
+  [#126](https://github.com/happy-dwarf-team/hamweard/issues/126)), and the Random New World
+  generator's working images, the map's previous rivers and the tile images (about 77 MB per
+  generated map; [#127](https://github.com/happy-dwarf-team/hamweard/issues/127)–[#129](https://github.com/happy-dwarf-team/hamweard/issues/129)).
+
+### A save loaded inside a campaign
 
 A save loaded inside a campaign, from the in-game menu, goes through the same reset: the game
 runs its world reset itself before it reads the save (`reset_gamestate`), and lost the same
@@ -135,9 +144,9 @@ the 1719 save in a campaign it freed 1,380 idea group tables, 1,096 estate modif
 characters, 4,313 leaders and 1,312 rebel factions. The battle results a save's wars read are
 still lost at each load.
 
-## Memory a long campaign lost
+## Which leaks grow during play?
 
-Four leaks grow while you play, with or without a return:
+Four leaks grow while you play, with or without a return. Hamweard frees them in the whole game:
 
 - **Subjects' modifiers.** Each time the game recalculates the modifiers of a country with
   subjects (every day for some countries, and after many actions), it gives the overlord one new
@@ -179,7 +188,7 @@ Four leaks grow while you play, with or without a return:
   load has replaced the world, deletes those of the worlds before through their own destructor.
   If one of them is still on a country's list, that world is still there, and it keeps them all.
 
-## Windows a campaign leaves behind
+## Why are a campaign's windows destroyed?
 
 1.37.5 never destroys the windows of a campaign: it restarts the process instead. Left alone,
 every campaign left about 90 top-level windows behind, message popups among them, and their
@@ -207,11 +216,10 @@ notes them when their owner is destroyed (slot 0 of the four vtables, and at a r
 in-game idler) and, at the next return, destroys the windows still alive under that name and
 frees each dialog with its own destructor, which destroys its window and leaves the reload list.
 
-Earlier versions also had a mid hook on every sprite draw that loaded such a texture first. With
-the popups destroyed it had nothing left to do, and the runs under
-[What was tested](testing.md) passed without it, so it was removed.
+No hook on sprite draws is needed: with the popups destroyed, nothing draws a released texture,
+and the [first runs](testing.md#first-runs-on-steam) passed without one.
 
-## What comes from EU4 Menu Patch
+## What comes from EU4 Menu Patch?
 
 [EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch) by VulonLok (MIT), version
 0.1.4 at `7752efd`, gives Hamweard:
@@ -226,4 +234,4 @@ Hamweard's own part is the Anvil plugin around it. The original needs an EU4DLL-
 `VERSION.dll` loader. Hamweard uses Anvil's `replace_block`, `swap_pointer` and hooks in place
 of its hand-written stubs, near allocations and page protection, and `anvil.log` in place of
 its own log, and adds the clean-up of the
-[windows a campaign leaves behind](#windows-a-campaign-leaves-behind).
+[windows a campaign leaves behind](#why-are-a-campaigns-windows-destroyed).

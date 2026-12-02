@@ -39,7 +39,8 @@ it when Anvil asks. If you used the original EU4 Menu Patch, remove its DLL firs
 
 ## Limitations
 
-Details and a troubleshooting table: [docs/limitations.md](docs/limitations.md).
+Details: [limitations](https://anvil.happydwarf.dev/plugins/hamweard/#limitations) and
+[troubleshooting](https://anvil.happydwarf.dev/plugins/hamweard/#troubleshooting) on the plugin's page.
 
 - **Multiplayer:** Exit to Menu and Back restart the game in any multiplayer session. After a
   campaign, restart once before multiplayer (**Shift**+**Back**).
