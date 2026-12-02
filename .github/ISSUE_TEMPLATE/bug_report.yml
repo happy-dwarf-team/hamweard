@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. Security problems go through [private reporting](https://github.com/happy-dwarf-team/hamweard/security/advisories/new).
-        Please narrow it down first: does the problem also happen after a normal restart of the game, without returning to the menu? The README's [Limitations](https://github.com/happy-dwarf-team/hamweard#limitations) list what was not tested.
+        Please narrow it down first: does the problem also happen after a normal restart of the game, without returning to the menu? [Limitations and troubleshooting](https://github.com/happy-dwarf-team/hamweard/blob/main/docs/limitations.md) lists what was not tested.
   - type: textarea
     id: what-happened
     attributes:

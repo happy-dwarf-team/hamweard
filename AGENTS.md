@@ -2,7 +2,7 @@
 
 - Anvil plugin that returns to EU4's main menu without restarting the game. A new campaign after
   a return must match one from a fresh start; a change that can break that is tested against a
-  fresh start, as the README's testing notes show.
+  fresh start, as [docs/testing.md](docs/testing.md) shows.
 - [CONTRIBUTING.md](CONTRIBUTING.md) lists the title types, the required checks and
   `symbols.toml` with its lock. Run the build and `ctest` before finishing a change; CI runs them.
 - The Workshop item's content changes only through `workshop-publish.yml`, from `main` or
