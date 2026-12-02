@@ -77,7 +77,7 @@ screen. Restart:
   as possibly corrupted, and only a fresh process is meant to go on to multiplayer. After a
   return the Multiplayer button does nothing, and its tooltip says why. Restart the game once:
   **Shift**+**Back** on the country selection screen, or Anvil's **Restart game**.
-- **The Steam lobby clean-up has not run with a lobby open.** It is ported from the original,
+- **The Steam lobby clean-up has not run with a lobby open.** It comes from the original,
   and in a multiplayer session the game restarts instead. The GOG builds have no Steam lobby, so
   there is nothing to clean up there.
 - **Ironman: on, with nothing to allow.** It works on Steam and GOG: the game saves when you

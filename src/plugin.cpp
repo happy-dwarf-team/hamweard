@@ -1,11 +1,11 @@
 // Hamweard: Back on the country selection screen and Exit to Menu in a
 // campaign return to the main menu instead of restarting the game.
 //
-// A port of EU4 Menu Patch 0.1.4 (https://github.com/YozoraTempest/EU4-Menu-Patch,
-// MIT License, Copyright (c) 2026 VulonLok) to Anvil: the clean-up sequence,
-// and the deferred world reset are the original's,
-// the hand-written stubs, near allocations and page protection are Anvil's
-// replace_block and swap_pointer. Everything runs on the game's main thread.
+// Builds on EU4 Menu Patch 0.1.4 (https://github.com/YozoraTempest/EU4-Menu-Patch,
+// MIT License, Copyright (c) 2026 VulonLok): the clean-up sequence and the
+// deferred world reset are the original's; in place of its hand-written stubs,
+// near allocations and page protection, Hamweard uses Anvil's replace_block and
+// swap_pointer. Everything runs on the game's main thread.
 #include <anvil/anvil.hpp>
 
 #include "build_layout.hpp"

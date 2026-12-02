@@ -211,9 +211,12 @@ Earlier versions also had a mid hook on every sprite draw that loaded such a tex
 the popups destroyed it had nothing left to do, and the runs under
 [What was tested](testing.md) passed without it, so it was removed.
 
-## The port
+## What comes from EU4 Menu Patch
 
-The original needs an EU4DLL-style `VERSION.dll` loader. The port replaces its
-hand-written stubs, near allocations and page protection with Anvil's `replace_block`,
-`swap_pointer` and hooks, its own log with `anvil.log`, and adds the clean-up of the
+[EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch) by VulonLok (MIT) gives
+Hamweard the clean-up sequence, the deferred world reset, the sites, functions and structure
+offsets it uses, and `src/menu_transition.hpp`. The original needs an EU4DLL-style
+`VERSION.dll` loader. Hamweard uses Anvil's `replace_block`, `swap_pointer` and hooks in place
+of its hand-written stubs, near allocations and page protection, and `anvil.log` in place of
+its own log, and adds the clean-up of the
 [windows a campaign leaves behind](#windows-a-campaign-leaves-behind).
