@@ -21,7 +21,8 @@ name: workshop-publish
 # from Workshop mods from version 1.3 on. It also needs remote_file_id in
 # workshop/descriptor.mod (`pdx-ws init`), the `steam-workshop` environment and
 # the secrets STEAM_USERNAME and STEAM_SESSION, in the environment or shared as
-# organization secrets; see the README, "Publish to the Steam Workshop".
+# organization secrets; see docs/workshop.md. The item's content changes only
+# through this workflow, never by a hand upload (Anvil's team's list).
 on:
   release:
     types: [published]
