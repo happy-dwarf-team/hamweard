@@ -31,7 +31,7 @@ Hold **Shift** on the click that leaves (**Quit** at the end of a game, **Back**
 Yes: an ironman campaign still says achievements can be earned, and Anbennar, a ten-mod playset and Bellows ran clean in our tests. Continue game won't show an ironman campaign, so load it from Single Player.
 
 ### Is it the same as EU4 Menu Patch?
-It is a port of it, with the original author's research and licence, that runs on Anvil and also clears the windows a campaign leaves behind. Use one or the other, not both.
+No. Hamweard is our own Anvil plugin that builds on Menu Patch's research and code (the clean-up sequence and the game's offsets, MIT, with thanks to VulonLok), and it also clears the windows a campaign leaves behind. Use one or the other, not both.
 
 ### I play on GOG. Can I use it?
 Yes, 1.37.5.2 and 1.37.5.0: GOG has no Workshop, so install it from the **Catalog** page of Anvil Manager. The road home is the same from either gate.

@@ -4,4 +4,4 @@
 status = "draft"            # "checked" once a native speaker checked it
 
 [text]
-"Back on the country selection screen and Exit to Menu in a campaign return to the main menu without restarting the game. A port of EU4 Menu Patch by VulonLok (MIT)." = "国家選択画面の「戻る」とキャンペーン中の「メニューに戻る」で、ゲームを再起動せずにメインメニューへ戻れます。VulonLok 氏の EU4 Menu Patch（MIT）の移植です。"
+"Back on the country selection screen and Exit to Menu in a campaign return to the main menu without restarting the game." = "国家選択画面の「戻る」とキャンペーン中の「メニューに戻る」で、ゲームを再起動せずにメインメニューへ戻れます。"
