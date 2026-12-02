@@ -99,3 +99,16 @@ pass; report the day as lost to the capture.
 
 Report each arm with the game's build, the Hamweard build, the draw count at the end and
 the result; for an arm that fails, the first differing day and line.
+
+## Build targets
+
+The check target runs `anvil check --exe` on all 94 symbols and rewrites `symbols.lock`;
+commit it with `symbols.toml`. `hamweard-deploy` (with `EU4_DIR`) copies the plugin into
+the game folder.
+
+## Translations
+
+With Anvil 1.20 or newer, the Anvil panel and Anvil Manager show the plugin's description in the
+player's language: French, German, Spanish, Simplified and Traditional Chinese, Japanese, Korean
+or Polish, from [`translations/`](translations/). Native speakers have not checked these drafts
+yet; a correction is welcome in an issue or a pull request.
