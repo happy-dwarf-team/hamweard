@@ -213,9 +213,16 @@ the popups destroyed it had nothing left to do, and the runs under
 
 ## What comes from EU4 Menu Patch
 
-[EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch) by VulonLok (MIT) gives
-Hamweard the clean-up sequence, the deferred world reset, the sites, functions and structure
-offsets it uses, and `src/menu_transition.hpp`. The original needs an EU4DLL-style
+[EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch) by VulonLok (MIT), version
+0.1.4 at `7752efd`, gives Hamweard:
+
+- where the game restarts, and what a campaign leaves behind: the Steam lobby, the minimap
+  controller, pending diplomatic notifications and the Continue game record;
+- the fix for the crash when the same save is loaded again;
+- the clean-up sequence and the deferred world reset;
+- the sites, functions and structure offsets it uses, and `src/menu_transition.hpp`.
+
+Hamweard's own part is the Anvil plugin around it. The original needs an EU4DLL-style
 `VERSION.dll` loader. Hamweard uses Anvil's `replace_block`, `swap_pointer` and hooks in place
 of its hand-written stubs, near allocations and page protection, and `anvil.log` in place of
 its own log, and adds the clean-up of the

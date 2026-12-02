@@ -71,20 +71,12 @@ frees, and [docs/testing.md](docs/testing.md) every test.
 
 ## Thanks
 
-Hamweard builds on the research and code of
-[EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch) by VulonLok (MIT): how to
-return to the menu without a restart, the clean-up sequence and the game's offsets. Thank you!
-From its 0.1.4 at `7752efd` come where the game restarts, what it leaves behind (the Steam
-lobby, the minimap controller, pending diplomatic notifications, the Continue game record), the
-fix for the crash when the same save is loaded again, the deferred world reset, the sites,
-functions and structure offsets, and `src/menu_transition.hpp`. Hamweard's own part is the
-Anvil plugin: the hooks through Anvil's `replace_block` and `swap_pointer`, the clean-up of the
-windows a campaign leaves behind, the GOG builds and the tests. Thanks as well for publishing
-the original under a licence that lets others build on it. Old English *hāmweard* means
-"homeward": where the team's other tools are named after the forge, this one is the walk home
-after work.
+- **VulonLok** for [EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch) (MIT): the
+  research on returning to the menu without a restart, the clean-up it needs and the game's
+  offsets ([what comes from it](docs/how-it-works.md#what-comes-from-eu4-menu-patch)).
+
+*Hāmweard* is Old English for "homeward".
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Hamweard keeps the original's notice, (c) 2026 VulonLok
-([EU4 Menu Patch](https://github.com/YozoraTempest/EU4-Menu-Patch)), next to the team's.
+MIT, see [LICENSE](LICENSE), with VulonLok's notice for EU4 Menu Patch.
