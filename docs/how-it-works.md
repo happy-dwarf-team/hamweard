@@ -30,6 +30,7 @@ the runs that back this page are in [testing.md](testing.md).
 | `0x2EF4B8`, a country's serial daily update, after its delayed events | fires the delayed events whose days ran out and takes them out of the country's list without deleting them | notes those events, and deletes them after the reset of a return and after a save's load (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
 | `0x4748FC`, the center-of-trade modifier update after its `new`; slot 0 of the static modifier's vtable | gives a country a new modifier per center of trade and loses the old ones; deletes a modifier | notes each new one and forgets one the game deletes; after the reset of a return and after a save's load, deletes those of the old world (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
 | `0x152AAF0`, the text box's destructor | destroys a text box but not the pan gesture it made, unless the box has a scrollbar | first deletes that gesture, in the whole game, when the box's scrollbar never took it over (see [Which leaks grow during play?](#which-leaks-grow-during-play)) |
+| `0x14DC240`, the unload of a load group of graphics; `0x156D730`, a sprite type's unload | the main menu's constructor unloads the in-game sprites, also a lazy type a window still shows | inside a group's unload only, keeps such a type loaded until its last sprite hides (see [Why are a campaign's windows destroyed?](#why-are-a-campaigns-windows-destroyed)) |
 
 The world's potential corruption flag stays as the game keeps it through its reset. Only the
 `-nudge` reason (2), which the reset flattens to 1, is put back. The original clears the flag after
@@ -216,8 +217,14 @@ notes them when their owner is destroyed (slot 0 of the four vtables, and at a r
 in-game idler) and, at the next return, destroys the windows still alive under that name and
 frees each dialog with its own destructor, which destroys its window and leaves the reload list.
 
-No hook on sprite draws is needed: with the popups destroyed, nothing draws a released texture,
-and the [first runs](testing.md#first-runs-on-steam) passed without one.
+The windows a return destroys are the ones Hamweard knows of. A window of the campaign it does not
+know of would still count its icons, and the main menu's constructor, which a return runs again,
+unloads the whole in-game group of graphics (`0x14DC240`) whatever counts them. So inside that
+unload, and only there, a lazy sprite type that sprites still show is not unloaded (`0x156D730`):
+it stays loaded, and the last sprite that hides releases its texture as usual. `anvil.log` names
+each type kept so, with its count (`sprite types still shown stay loaded with group …`); a return
+without that line had nothing left counting. The game's exit and a device reset unload as before,
+and at the first menu no in-game sprite has shown yet, so nothing changes there.
 
 ## What comes from EU4 Menu Patch?
 

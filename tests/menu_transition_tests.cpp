@@ -39,6 +39,11 @@ int main() {
     check(hamweard::multiplayer_availability(4, true, 1) == 4, "so does another reason");
     check(hamweard::multiplayer_availability(0, false, 1) == 0, "a fresh process stays available");
     check(hamweard::multiplayer_availability(0, true, 0) == 0, "nothing played, nothing to say");
+    check(hamweard::sprite_type_stays_loaded(true, 1, 2), "a lazy type still shown keeps its texture");
+    check(!hamweard::sprite_type_stays_loaded(true, 1, 0), "a lazy type no sprite shows unloads");
+    check(!hamweard::sprite_type_stays_loaded(true, 0, 2), "a type loaded with its group unloads with it");
+    check(!hamweard::sprite_type_stays_loaded(false, 1, 2), "outside a group's unload (exit, device reset) as stock");
+    check(!hamweard::sprite_type_stays_loaded(true, 1, -1), "a count gone below 0 is not a sprite shown");
     {
         std::array<std::uint8_t, 2 * hamweard::adjacency_size> saved{}, current{};
         for (std::size_t i = 0; i < saved.size(); ++i) saved[i] = current[i] = static_cast<std::uint8_t>(i);

@@ -52,6 +52,14 @@ constexpr const char* restart_reason(bool shift, bool multiplayer, std::uint64_t
     return nullptr;
 }
 
+// Whether a sprite type's unload is skipped: inside a group's unload (the main
+// menu's constructor unloading the in-game group), a lazily loaded type (`lazy` 1)
+// that sprites still show (`shown` above 0) keeps its texture, which the last of
+// them releases when it hides. Any other unload runs as the game has it.
+constexpr bool sprite_type_stays_loaded(bool unloading_group, std::uint8_t lazy, std::int32_t shown) noexcept {
+    return unloading_group && lazy == 1 && shown > 0;
+}
+
 // Whether a reset_game needs the validation of Hamweard's return (hamweard#88): it
 // reloads the history (keep_history false), Hamweard is not reloading it itself,
 // the game is not in a multiplayer session, and the current idler does not ask
