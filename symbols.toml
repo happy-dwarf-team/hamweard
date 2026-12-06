@@ -1189,3 +1189,25 @@ note = "the game's _Mtx_unlock"
 build."eu4-1.37.5-steam-win64" = { rva = 0x1A139F0 }
 build."eu4-1.37.5.2-gog-win64" = { rva = 0x19FD670 }
 build."eu4-1.37.5.0-gog-win64" = { rva = 0x19FD670 }
+
+# --- the sprite types the main menu unloads while a window still shows them ---
+
+[symbol.graphics_unload_group]
+sha256 = "9088753B0FA123BEE81EA39550633ADC2308EB967BF8F62B5428749EE0213833"
+size = 31
+memory = "code"
+signature = "void (void* graphics, int32_t group)"
+note = "unloads every loaded graphics object of a load group (object +0x40 the group, +0x44 loaded): clears +0x44, then calls the object's unload (vtable +0x48) whether or not a sprite still shows it; the main menu's constructor unloads the in-game group with it"
+build."eu4-1.37.5-steam-win64" = { rva = 0x14DC240 }
+build."eu4-1.37.5.2-gog-win64" = { rva = 0x14D5DB0 }
+build."eu4-1.37.5.0-gog-win64" = { rva = 0x14D5DB0 }
+
+[symbol.sprite_type_unload]
+sha256 = "555271A02455715E25A2CF3FC3EAE8FCE299B0D486A76CC70784BD79D48469C0"
+size = 31
+memory = "code"
+signature = "void (void* type, void* graphics)"
+note = "a sprite type's unload (vtable +0x48): releases its lazily loaded texture (+0x258 back to -1, the cached texture at +0x1D8 kept) and its frame textures; a lazy type (+0x28C) counts the sprites showing it at +0x288, and a sprite shown while that count is above 0 does not load the texture again"
+build."eu4-1.37.5-steam-win64" = { rva = 0x156D730 }
+build."eu4-1.37.5.2-gog-win64" = { rva = 0x1564250 }
+build."eu4-1.37.5.0-gog-win64" = { rva = 0x1564250 }

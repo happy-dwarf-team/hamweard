@@ -75,6 +75,11 @@ constexpr std::ptrdiff_t game_setup_view = 0x28;         // CGameSetup's view ba
 constexpr std::ptrdiff_t game_setup_start_dialog = 0x2CA8;  // CGameSetup's start game dialog
 constexpr std::ptrdiff_t start_dialog_ironman = 0x298;   // the start game dialog's ironman save selection
 
+constexpr std::ptrdiff_t graphics_object_name = 0x10;    // a graphics object type's name (std::string)
+constexpr std::ptrdiff_t graphics_object_loaded = 0x44;  // bool, cleared by the group unload before the type's unload
+constexpr std::ptrdiff_t sprite_type_shown = 0x288;      // int32: the sprites showing a lazy type (0x15BD460, 0x15BD500)
+constexpr std::ptrdiff_t sprite_type_lazy = 0x28C;       // 1: loaded when first shown, released when last hidden
+
 constexpr std::ptrdiff_t lobby_id = 0x1C0;
 constexpr std::ptrdiff_t lobby_hosting = 0x299;
 constexpr std::ptrdiff_t lobby_flag_29b = 0x29B;
@@ -236,6 +241,8 @@ anvil::HookOf<sym::rnw_land_provinces> g_rnw_land_provinces;
 anvil::HookOf<sym::history_destroy> g_history_destroy;
 anvil::HookOf<sym::save_load_task> g_save_load_task;
 anvil::HookOf<sym::text_box_destroy> g_text_box_destroy;
+anvil::HookOf<sym::graphics_unload_group> g_graphics_unload_group;
+anvil::HookOf<sym::sprite_type_unload> g_sprite_type_unload;
 bool g_returned_to_menu = false;
 std::uintptr_t* g_manager_global = nullptr;
 std::ptrdiff_t g_registry_begin = 0;
@@ -1020,6 +1027,42 @@ void on_text_box_destroy(void* object) noexcept {
         g_pan_gestures_freed.fetch_add(1, std::memory_order_relaxed);
     }
     g_text_box_destroy.next(object);
+}
+
+// A lazily loaded sprite type counts the sprites that show it, loads its texture
+// when the first one shows and releases it when the last one hides. The main
+// menu's constructor, which a return runs again, unloads the in-game group of
+// graphics whatever counts them: a type a window of the old campaign still shows
+// lost its texture with its count above 0, so the next sprite shown did not load it
+// again and drew the freed handle ("Should not be lazy loaded" in error.log, then a
+// crash). Hamweard destroys the windows a campaign leaves (destroy_campaign_windows),
+// which covers the windows it knows of; this covers the rest. Inside a group's unload
+// only, a lazy type still counted stays loaded, and the last sprite that hides
+// releases its texture as usual. At the first menu no in-game sprite has shown, so
+// nothing changes there; the game's exit and a device reset unload as before.
+int g_unloading_group = 0;  // main thread
+std::vector<std::pair<std::string, std::int32_t>> g_sprite_types_kept;
+
+void on_graphics_unload_group(void* graphics, std::int32_t group) noexcept {
+    ++g_unloading_group;
+    g_graphics_unload_group.next(graphics, group);
+    --g_unloading_group;
+    if (g_sprite_types_kept.empty()) return;
+    std::string kept;
+    for (const auto& [name, shown] : g_sprite_types_kept)
+        kept += std::format("{}{} ({})", kept.empty() ? "" : ", ", name, shown);
+    host().info("{} sprite types still shown stay loaded with group {}: {}", g_sprite_types_kept.size(), group, kept);
+    g_sprite_types_kept.clear();
+}
+
+void on_sprite_type_unload(void* type, void* graphics) noexcept {
+    const std::int32_t shown = at<std::int32_t>(type, off::sprite_type_shown);
+    if (hamweard::sprite_type_stays_loaded(g_unloading_group > 0, at<std::uint8_t>(type, off::sprite_type_lazy), shown)) {
+        at<std::uint8_t>(type, off::graphics_object_loaded) = 1;
+        g_sprite_types_kept.emplace_back(game_string(static_cast<Bytes>(type) + off::graphics_object_name), shown);
+        return;
+    }
+    g_sprite_type_unload.next(type, graphics);
 }
 
 // The ruler, heir and consort of a country that has none are three objects the game
@@ -2209,6 +2252,8 @@ struct Hamweard : anvil::Plugin {
         h.hook(g_history_destroy, sym::history_destroy, on_history_destroy);
         h.hook(g_save_load_task, sym::save_load_task, on_save_load_task);
         h.hook(g_text_box_destroy, sym::text_box_destroy, on_text_box_destroy);
+        h.hook(g_graphics_unload_group, sym::graphics_unload_group, on_graphics_unload_group);
+        h.hook(g_sprite_type_unload, sym::sprite_type_unload, on_sprite_type_unload);
         // Recording starts with the in-game idler (its views make windows
         // while a save loads) and again at each GUI build (the HUD reload).
         const auto record = [] {
