@@ -2166,7 +2166,7 @@ struct Hamweard : anvil::Plugin {
         g_pregame_stock_path = static_cast<Bytes>(h.address(sym::pregame_menu_block)) + 9;
         in_game = h.replace_block(sym::in_game_menu_block, [](anvil::Cpu& cpu) {
             if (const char* why = restart_reason()) {
-                host().info("Exit to Menu {}: the game restarts", why);
+                host().info("Exit to Menu {}: the game restarts ({})", why, memory_figures());
                 cpu.rcx = cpu.rbp + 0x240;  // what the replaced block does
                 cpu.rip = reinterpret_cast<std::uintptr_t>(g_in_game_stock_path);
                 return;
@@ -2175,7 +2175,7 @@ struct Hamweard : anvil::Plugin {
         });
         pregame = h.replace_block(sym::pregame_menu_block, [](anvil::Cpu& cpu) {
             if (const char* why = restart_reason()) {
-                host().info("Back {}: the game restarts", why);
+                host().info("Back {}: the game restarts ({})", why, memory_figures());
                 at<std::uint16_t>(reinterpret_cast<void*>(cpu.rbx), off::app_exit) = 0x0101;  // what the replaced block does
                 cpu.rip = reinterpret_cast<std::uintptr_t>(g_pregame_stock_path);
                 return;
