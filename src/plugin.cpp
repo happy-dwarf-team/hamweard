@@ -120,6 +120,9 @@ constexpr std::ptrdiff_t idler_session_slot = 0x80;  // returns the idler's sess
 constexpr std::ptrdiff_t idler_validates_history_slot = 0x140;  // asked by reset_game before history_post_validate
 constexpr std::ptrdiff_t session_is_dummy = 0x55;    // CSession: set on single player's session
 
+constexpr std::ptrdiff_t achievements_completed_begin = 0x50;  // a short array: unlocked in this campaign
+constexpr std::ptrdiff_t achievements_completed_end = 0x58;
+constexpr std::ptrdiff_t achievements_player_tag = 0x80;  // 8 bytes: the tag a loaded save expects, "---" at start-up
 constexpr std::ptrdiff_t achievements_loaded_begin = 0x88;  // a short array
 constexpr std::ptrdiff_t achievements_loaded_end = 0x90;
 
@@ -339,6 +342,9 @@ void leave_steam_session(Bytes app) {
 // checksum is ready. The game's own potential corruption flag stays set: this
 // process has played, so the game asks for a restart before multiplayer
 // (MUST_RESTART_TO_PLAY_MP). reset_game only flattens -nudge's reason to 1.
+void give_back_heap_pages();
+void forget_expected_player_tag();
+
 void finish_return(void* idler) {
     if (idler != g_pending_menu_idler || !g_pending_menu_app) return;
     Bytes app = g_pending_menu_app;
@@ -355,6 +361,7 @@ void finish_return(void* idler) {
     g_pending_menu_app = nullptr;
     g_pending_menu_idler = nullptr;
     g_returned_to_menu = true;
+    give_back_heap_pages();  // after the reset freed the campaign, at the new menu's first frame
 }
 
 // The game's std::string (MSVC x64 layout).
@@ -380,6 +387,7 @@ static_assert(offsetof(ContinueRecord, valid) == 0x80);
 void construct_menu(Bytes app, std::uint32_t reason) {
     // The game reads the Continue game record once at start-up; a return
     // without a restart refreshes the menu's cache after the exit autosave.
+    forget_expected_player_tag();
     {
         ContinueRecord record;
         game(sym::continue_record_read, &record);
@@ -637,10 +645,45 @@ bool put_map_back(bool randomized) {
 
 // The achievements manager is a singleton, so reset_game leaves the list the last
 // loaded save carried in it, and a restart cleared that: every later save whose
-// achievements are off would write the list as its achievement={...} block.
+// achievements are off would write the list as its achievement={...} block. The
+// achievements unlocked in the last campaign stay too: a new campaign's start
+// empties only its lists of possible ones, so its saves would carry the old ones as
+// completed_achievements.
 void forget_loaded_achievements() {
     auto* manager = static_cast<Bytes>(game(sym::achievements_instance));
     at<void*>(manager, off::achievements_loaded_end) = at<void*>(manager, off::achievements_loaded_begin);
+    at<void*>(manager, off::achievements_completed_end) = at<void*>(manager, off::achievements_completed_begin);
+}
+
+// The tag a loaded save's player must have for achievements, which the last campaign
+// or a save picked in the lobby set. At start-up it is "---" until the Continue game
+// record names the save's country; the record's read writes it only when it finds the
+// record, so it is set back first, as a fresh start has it.
+void forget_expected_player_tag() {
+    auto* manager = static_cast<Bytes>(game(sym::achievements_instance));
+    constexpr std::array<char, 8> empty{'-', '-', '-', 0, 0, 0, 0, 0};
+    std::memcpy(manager + off::achievements_player_tag, empty.data(), empty.size());
+}
+
+// The heap keeps the pages the freed campaign was on committed, among the blocks a
+// campaign leaves: about 0.5 GB over the first ten returns, which brings the
+// low-memory restart nearer. The heaps give the free ones back.
+void give_back_heap_pages() {
+    const auto start = std::chrono::steady_clock::now();
+    PROCESS_MEMORY_COUNTERS_EX before{};
+    before.cb = sizeof before;
+    GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&before), sizeof before);
+    HEAP_OPTIMIZE_RESOURCES_INFORMATION optimize{HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION, 0};
+    if (!HeapSetInformation(nullptr, HeapOptimizeResources, &optimize, sizeof optimize)) {
+        host().warn("the heaps did not give back their free pages (error {})", GetLastError());
+        return;
+    }
+    PROCESS_MEMORY_COUNTERS_EX after{};
+    after.cb = sizeof after;
+    GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&after), sizeof after);
+    const auto freed = before.PrivateUsage > after.PrivateUsage ? before.PrivateUsage - after.PrivateUsage : 0;
+    host().info("the heaps gave back {} MB of free pages in {} ms", freed / (1024 * 1024),
+                std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
 }
 
 // Whether the idler's session is a real one, not single player's dummy. Anvil
