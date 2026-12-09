@@ -95,6 +95,7 @@ constexpr std::ptrdiff_t world_province_objects = 0x1CA8;  // CProvince[], as re
 constexpr std::ptrdiff_t province_size = 0x2E10;
 constexpr std::ptrdiff_t world_graphics_owner = 0x1E00;  // the current idler, as the game setup's Back reads it
 constexpr std::ptrdiff_t world_potential_corruption = 0x23B4;
+constexpr std::ptrdiff_t world_cloud_save = 0x7481;  // bool: the session saves to the cloud (both builds)
 
 constexpr std::ptrdiff_t map_province_graphics = 0x70;
 constexpr std::ptrdiff_t province_graphics_size = 0x1400;
@@ -2145,6 +2146,10 @@ void on_frontend_tick(void* idler, bool update) {
                              reset_world(app);
                              validate_reloaded_history();  // a reset that did not walk the history
                              forget_loaded_achievements();
+                             // Only an ironman start and a cloud save's load set it, and only the
+                             // process's start clears it: a local ironman save loaded after a cloud
+                             // campaign would write its exit save to the cloud.
+                             if (Bytes w = world()) at<std::uint8_t>(w, off::world_cloud_save) = 0;
                              if (g_map_changed) {
                                  g_map_changed = false;
                                  const bool randomized = g_map_randomized;
