@@ -1121,10 +1121,20 @@ void on_mask_resize(void* mask, std::uint64_t bits, bool value) noexcept {
     auto*& begin = at<std::uint8_t*>(m, 0x00);
     auto*& end = at<std::uint8_t*>(m, 0x08);
     auto*& capacity = at<std::uint8_t*>(m, 0x10);
-    if (begin && capacity > begin &&
-        hamweard::mask_buffer_too_large(static_cast<std::uint64_t>(capacity - begin), bits)) {
-        g_mask_bytes_freed.fetch_add(static_cast<std::uint64_t>(capacity - begin), std::memory_order_relaxed);
-        game(sym::game_free, static_cast<void*>(begin));
+    const auto bytes = begin && capacity > begin ? static_cast<std::uint64_t>(capacity - begin) : 0;
+    if (bytes && hamweard::mask_buffer_too_large(bytes, bits)) {
+        // A big buffer is freed by its block's start, as the allocator's delete does.
+        void* block = begin;
+        if (bytes >= hamweard::mask_big_buffer) {
+            auto* start = at<std::uint8_t*>(begin, -8);
+            if (!(start < begin) || !hamweard::mask_block_shift_valid(static_cast<std::uint64_t>(begin - start))) {
+                g_mask_resize.next(mask, bits, value);
+                return;
+            }
+            block = start;
+        }
+        g_mask_bytes_freed.fetch_add(bytes, std::memory_order_relaxed);
+        game(sym::game_free, block);
         begin = end = capacity = nullptr;
         at<std::uint64_t>(m, 0x18) = 0;  // the bit count
     }

@@ -58,6 +58,11 @@ int main() {
     check(hamweard::mask_buffer_too_large(4096, 64 * 64), "a 128x128 mask's buffer given a 64x64 texture goes");
     check(!hamweard::mask_buffer_too_large(512, 64 * 64), "a buffer that fits the texture stays");
     check(!hamweard::mask_buffer_too_large(256, 64 * 64), "a smaller buffer is the resize's to grow");
+    check(hamweard::mask_block_shift_valid(8) && hamweard::mask_block_shift_valid(0x27),
+          "a big buffer's block starts 8 to 39 bytes before it");
+    check(!hamweard::mask_block_shift_valid(0) && !hamweard::mask_block_shift_valid(7) &&
+              !hamweard::mask_block_shift_valid(0x28),
+          "any other distance is not the allocator's layout");
     {
         std::array<std::uint8_t, 2 * hamweard::adjacency_size> saved{}, current{};
         for (std::size_t i = 0; i < saved.size(); ++i) saved[i] = current[i] = static_cast<std::uint8_t>(i);

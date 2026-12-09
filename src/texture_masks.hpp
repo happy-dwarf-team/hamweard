@@ -20,4 +20,16 @@ constexpr bool mask_buffer_too_large(std::uint64_t capacity_bytes, std::uint64_t
     return capacity_bytes > mask_bytes_needed(bits);
 }
 
+// MSVC's allocator gives a buffer of this many bytes or more from a larger block, aligned to 32
+// bytes, with the block's start stored in the 8 bytes before the buffer. Its delete frees that
+// start, and so must Hamweard: freeing the buffer itself corrupts the heap (hamweard#152, the
+// game crashed at its start with 0xC0000374). The loader's own delete of a mask does the same.
+constexpr std::uint64_t mask_big_buffer = 0x1000;
+
+// Whether `shift`, the bytes from a big buffer's block start to the buffer, is one the allocator
+// writes (its own check: 8 to 8 + 31); any other means the buffer is not laid out as known.
+constexpr bool mask_block_shift_valid(std::uint64_t shift) noexcept {
+    return shift >= 8 && shift - 8 <= 0x1F;
+}
+
 }  // namespace hamweard
