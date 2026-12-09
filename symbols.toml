@@ -1225,7 +1225,7 @@ build."eu4-1.37.5.2-gog-win64" = { rva = 0x11B6060 }
 build."eu4-1.37.5.0-gog-win64" = { rva = 0x11B6060 }
 
 [symbol.menu_fade_in_done_time]
-memory = "read"
+memory = "write"
 type = "float"
 note = "the define NFrontend.FADE_IN_DONE_TIME: the seconds the main menu's map takes to fade in from black, against the menu's intro time (main menu +0x720, GOG +0x710)"
 build."eu4-1.37.5-steam-win64" = { rva = 0x233E778 }
@@ -1233,7 +1233,7 @@ build."eu4-1.37.5.2-gog-win64" = { rva = 0x23225D8 }
 build."eu4-1.37.5.0-gog-win64" = { rva = 0x23225D8 }
 
 [symbol.menu_gui_start_move_time]
-memory = "read"
+memory = "write"
 type = "float"
 note = "the define NFrontend.GUI_START_MOVE_TIME: the menu's intro time at which the loading screen's marks start to slide off"
 build."eu4-1.37.5-steam-win64" = { rva = 0x233E774 }
