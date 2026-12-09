@@ -177,10 +177,17 @@ struct Layout {
     std::ptrdiff_t idler_goto_box;        // the in-game idler's goto box
     std::ptrdiff_t idler_tutorial;        // its tutorial
     std::ptrdiff_t idler_right_click;     // its right-click window
+    std::ptrdiff_t menu_intro_time;       // float: the main menu's seconds since it took over
 };
-constexpr Layout kSteam{0x330, 0x10E0, 0x12E9, 0x1400, 0x900, 0xB48, 0x7C8, 0x1428, 0x1440, 0x1448};
-constexpr Layout kGog{0x328, 0x10D0, 0x12D9, 0x13F0, 0x8F0, 0xB38, 0x7B8, 0x1418, 0x1430, 0x1438};
+constexpr Layout kSteam{0x330, 0x10E0, 0x12E9, 0x1400, 0x900, 0xB48, 0x7C8, 0x1428, 0x1440, 0x1448, 0x720};
+constexpr Layout kGog{0x328, 0x10D0, 0x12D9, 0x13F0, 0x8F0, 0xB38, 0x7B8, 0x1418, 0x1430, 0x1438, 0x710};
 Layout g_layout = kSteam;
+
+// The main menu a return made, whose intro (the map fading in from black and the
+// loading screen's marks sliding off) its first frame skips; null otherwise.
+void* g_skip_intro_menu = nullptr;
+const float* g_fade_in_done_time = nullptr;
+const float* g_gui_start_move_time = nullptr;
 
 
 using TickFn = void(void* idler, bool update);
@@ -243,6 +250,7 @@ anvil::HookOf<sym::save_load_task> g_save_load_task;
 anvil::HookOf<sym::text_box_destroy> g_text_box_destroy;
 anvil::HookOf<sym::graphics_unload_group> g_graphics_unload_group;
 anvil::HookOf<sym::sprite_type_unload> g_sprite_type_unload;
+anvil::HookOf<sym::load_screen_update> g_load_screen_update;
 bool g_returned_to_menu = false;
 std::uintptr_t* g_manager_global = nullptr;
 std::ptrdiff_t g_registry_begin = 0;
@@ -2029,10 +2037,33 @@ void on_save_load_task(void* task) noexcept {
         host().info("a save loaded: {} relations of the old diplomatic history freed", relations);
 }
 
+// A return makes the main menu as start-up does, so its intro played again: about
+// 2 s of the map fading in from black under the loading screen's marks and tip.
+// The menu's intro time starts past it, and its first frame lets the loading
+// screen go at once; the first page's panel slide-in and the camera's glide play
+// as they do. Only the menu a return made, on its first page; start-up keeps it.
+void arm_skip_intro(Bytes menu) {
+    if (at<std::uint32_t>(menu, g_layout.menu_pending) != 0) return;
+    at<float>(menu, g_layout.menu_intro_time) =
+        hamweard::intro_time_past(*g_fade_in_done_time, *g_gui_start_move_time);
+    g_skip_intro_menu = menu;
+}
+
+bool on_load_screen_update(float dt) {
+    if (g_skip_intro_menu) {
+        g_skip_intro_menu = nullptr;
+        host().info("main menu intro skipped after the return");
+        return false;
+    }
+    return g_load_screen_update.next(dt);
+}
+
 // The frontend idler's first act after the hand-over: the outgoing idler is gone.
 void on_frontend_restore(void* idler) {
-    if (g_pending_menu_app && idler == g_pending_menu_idler) clear_province_graphics(g_pending_menu_app, idler);
+    const bool returned = g_pending_menu_app && idler == g_pending_menu_idler;
+    if (returned) clear_province_graphics(g_pending_menu_app, idler);
     g_restore_device_objects.previous()(idler);
+    if (returned) arm_skip_intro(static_cast<Bytes>(idler));
 }
 
 // The frontend idler's tick: the queued Back, then the deferred world reset.
@@ -2090,6 +2121,11 @@ void on_frontend_tick(void* idler, bool update) {
                          });
     }
     g_tick.previous()(idler, update);
+    // A frame that did not reach the loading screen leaves the skip to no later one.
+    if (g_skip_intro_menu == idler) {
+        g_skip_intro_menu = nullptr;
+        host().info("main menu intro kept: its first frame did not reach the loading screen");
+    }
     finish_return(idler);
 }
 
@@ -2110,6 +2146,8 @@ struct Hamweard : anvil::Plugin {
         g_history = h.data(sym::history);
         g_trigger_db = h.data(sym::trigger_db);
         g_custom_nation_used = h.data(sym::custom_nation_used);
+        g_fade_in_done_time = h.data(sym::menu_fade_in_done_time);
+        g_gui_start_move_time = h.data(sym::menu_gui_start_move_time);
         g_map = h.data(sym::map);
         g_colonial_region_db = h.data(sym::colonial_region_db);
         g_country_db = h.data(sym::country_db);
@@ -2254,6 +2292,7 @@ struct Hamweard : anvil::Plugin {
         h.hook(g_text_box_destroy, sym::text_box_destroy, on_text_box_destroy);
         h.hook(g_graphics_unload_group, sym::graphics_unload_group, on_graphics_unload_group);
         h.hook(g_sprite_type_unload, sym::sprite_type_unload, on_sprite_type_unload);
+        h.hook(g_load_screen_update, sym::load_screen_update, on_load_screen_update);
         // Recording starts with the in-game idler (its views make windows
         // while a save loads) and again at each GUI build (the HUD reload).
         const auto record = [] {

@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -44,6 +45,12 @@ int main() {
     check(!hamweard::sprite_type_stays_loaded(true, 0, 2), "a type loaded with its group unloads with it");
     check(!hamweard::sprite_type_stays_loaded(false, 1, 2), "outside a group's unload (exit, device reset) as stock");
     check(!hamweard::sprite_type_stays_loaded(true, 1, -1), "a count gone below 0 is not a sprite shown");
+    check(hamweard::intro_time_past(2.2f, 1.4f) > 2.2f, "past the fade-in and the slide-off");
+    check(hamweard::intro_time_past(1.0f, 3.0f) > 3.0f, "past the later of the two");
+    check(hamweard::intro_time_past(0.0f, 0.0f) >= 1.0f, "a menu without an intro still starts past it");
+    check(hamweard::intro_time_past(-1.0f, std::numeric_limits<float>::quiet_NaN()) >= 1.0f, "odd defines count as 0");
+    check(hamweard::intro_time_past(1.0e9f, 2.0f) > 2.0f && hamweard::intro_time_past(1.0e9f, 2.0f) < 10.0f,
+          "a huge define is not followed");
     {
         std::array<std::uint8_t, 2 * hamweard::adjacency_size> saved{}, current{};
         for (std::size_t i = 0; i < saved.size(); ++i) saved[i] = current[i] = static_cast<std::uint8_t>(i);
