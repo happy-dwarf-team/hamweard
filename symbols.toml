@@ -1239,3 +1239,24 @@ note = "the define NFrontend.GUI_START_MOVE_TIME: the menu's intro time at which
 build."eu4-1.37.5-steam-win64" = { rva = 0x233E774 }
 build."eu4-1.37.5.2-gog-win64" = { rva = 0x23225D4 }
 build."eu4-1.37.5.0-gog-win64" = { rva = 0x23225D4 }
+
+# --- the transparency masks the textures' IDs keep ---
+
+[symbol.mask_resize_call]
+memory = "code"
+note = "0x16C2980+0x6A8 on Steam, the texture loader: resizes the transparency mask of the texture's ID (a vector of bits, 32 bytes: words begin, end, capacity, then the bit count) to its pixels, then writes every bit; a resize never shrinks the words' buffer, so an ID keeps the buffer of the largest texture it was ever given"
+
+[symbol.mask_resize_call.build."eu4-1.37.5-steam-win64"]
+rva = 0x16C3028
+sha256 = "FAADBEE21E4491D7FA060D89E8E92F6D5555E4B6B85F3A8E204EBD6DC0C83284"
+size = 5
+
+[symbol.mask_resize_call.build."eu4-1.37.5.2-gog-win64"]
+rva = 0x16ACE78
+sha256 = "27E3DBFCE186B4AE395931562542C875ABFE70608D9E67C9DEFE06A2910BD53E"
+size = 5
+
+[symbol.mask_resize_call.build."eu4-1.37.5.0-gog-win64"]
+rva = 0x16ACE78
+sha256 = "27E3DBFCE186B4AE395931562542C875ABFE70608D9E67C9DEFE06A2910BD53E"
+size = 5

@@ -18,6 +18,7 @@
 #include "menu_transition.hpp"
 #include "rebel_factions.hpp"
 #include "strength_caches.hpp"
+#include "texture_masks.hpp"
 #include "symbols.gen.hpp"
 
 #include <intrin.h>
@@ -1107,6 +1108,29 @@ void on_graphics_unload_group(void* graphics, std::int32_t group) noexcept {
     g_sprite_types_kept.clear();
 }
 
+// The texture loader's resize of a texture ID's transparency mask (texture_masks.hpp):
+// a buffer larger than the texture needs goes first, so the mask keeps only the
+// current texture's. The resize's third argument (the value of new bits) is passed
+// on as the loader left it.
+using MaskResizeFn = void(void* mask, std::uint64_t bits, bool value);
+anvil::FunctionHook<MaskResizeFn> g_mask_resize;
+std::atomic<std::uint64_t> g_mask_bytes_freed{0};
+
+void on_mask_resize(void* mask, std::uint64_t bits, bool value) noexcept {
+    auto* m = static_cast<Bytes>(mask);
+    auto*& begin = at<std::uint8_t*>(m, 0x00);
+    auto*& end = at<std::uint8_t*>(m, 0x08);
+    auto*& capacity = at<std::uint8_t*>(m, 0x10);
+    if (begin && capacity > begin &&
+        hamweard::mask_buffer_too_large(static_cast<std::uint64_t>(capacity - begin), bits)) {
+        g_mask_bytes_freed.fetch_add(static_cast<std::uint64_t>(capacity - begin), std::memory_order_relaxed);
+        game(sym::game_free, static_cast<void*>(begin));
+        begin = end = capacity = nullptr;
+        at<std::uint64_t>(m, 0x18) = 0;  // the bit count
+    }
+    g_mask_resize.next(mask, bits, value);
+}
+
 void on_sprite_type_unload(void* type, void* graphics) noexcept {
     const std::int32_t shown = at<std::int32_t>(type, off::sprite_type_shown);
     if (hamweard::sprite_type_stays_loaded(g_unloading_group > 0, at<std::uint8_t>(type, off::sprite_type_lazy), shown)) {
@@ -2163,6 +2187,8 @@ void on_frontend_tick(void* idler, bool update) {
                                      at<std::uint16_t>(app, off::app_exit) = 0x0101;
                                  }
                              }
+                             if (const auto masks = g_mask_bytes_freed.exchange(0, std::memory_order_relaxed))
+                                 host().info("{} KB of transparency masks let go since the last return", masks / 1024);
                              host().info("world reset (world {}): windows {} ms, reset {} ms; {}",
                                          static_cast<void*>(world()), ms(start, windows), ms(windows, Clock::now()),
                                          memory_figures());
@@ -2303,6 +2329,7 @@ struct Hamweard : anvil::Plugin {
         g_old_trade_nodes.reserve(256);
         h.hook(g_trade_node_database_reset, sym::trade_node_database_reset, on_trade_node_database_reset);
         h.hook(g_bitmap_create, sym::bitmap_create, on_bitmap_create);
+        h.redirect(g_mask_resize, sym::mask_resize_call, &on_mask_resize);
         g_tile_bitmap_returns = {reinterpret_cast<std::uintptr_t>(h.address(sym::tile_bitmap_call_0)) + 5,
                                  reinterpret_cast<std::uintptr_t>(h.address(sym::tile_bitmap_call_1)) + 5,
                                  reinterpret_cast<std::uintptr_t>(h.address(sym::tile_bitmap_call_2)) + 5};
