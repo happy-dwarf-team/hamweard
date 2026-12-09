@@ -1211,3 +1211,31 @@ note = "a sprite type's unload (vtable +0x48): releases its lazily loaded textur
 build."eu4-1.37.5-steam-win64" = { rva = 0x156D730 }
 build."eu4-1.37.5.2-gog-win64" = { rva = 0x1564250 }
 build."eu4-1.37.5.0-gog-win64" = { rva = 0x1564250 }
+
+# --- the main menu's intro after a return ---
+
+[symbol.load_screen_update]
+sha256 = "06DAF73CD315BF2DBE9DFB8BEC02F71B58CF9376784F07BF6C37C62DE320A656"
+size = 25
+memory = "code"
+signature = "bool (float dt)"
+note = "the main menu's frame, while the loading screen window is up: slides its marks off-screen and answers true while they are still sliding; on false the main menu lets the window go and opens its first page"
+build."eu4-1.37.5-steam-win64" = { rva = 0x11BBD10 }
+build."eu4-1.37.5.2-gog-win64" = { rva = 0x11B6060 }
+build."eu4-1.37.5.0-gog-win64" = { rva = 0x11B6060 }
+
+[symbol.menu_fade_in_done_time]
+memory = "read"
+type = "float"
+note = "the define NFrontend.FADE_IN_DONE_TIME: the seconds the main menu's map takes to fade in from black, against the menu's intro time (main menu +0x720, GOG +0x710)"
+build."eu4-1.37.5-steam-win64" = { rva = 0x233E778 }
+build."eu4-1.37.5.2-gog-win64" = { rva = 0x23225D8 }
+build."eu4-1.37.5.0-gog-win64" = { rva = 0x23225D8 }
+
+[symbol.menu_gui_start_move_time]
+memory = "read"
+type = "float"
+note = "the define NFrontend.GUI_START_MOVE_TIME: the menu's intro time at which the loading screen's marks start to slide off"
+build."eu4-1.37.5-steam-win64" = { rva = 0x233E774 }
+build."eu4-1.37.5.2-gog-win64" = { rva = 0x23225D4 }
+build."eu4-1.37.5.0-gog-win64" = { rva = 0x23225D4 }

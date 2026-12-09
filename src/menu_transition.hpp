@@ -2,6 +2,7 @@
 // MIT License, Copyright (c) 2026 VulonLok. See LICENSE.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 
 namespace hamweard {
@@ -58,6 +59,16 @@ constexpr const char* restart_reason(bool shift, bool multiplayer, std::uint64_t
 // them releases when it hides. Any other unload runs as the game has it.
 constexpr bool sprite_type_stays_loaded(bool unloading_group, std::uint8_t lazy, std::int32_t shown) noexcept {
     return unloading_group && lazy == 1 && shown > 0;
+}
+
+// The intro time a returned main menu starts from, so that its first frame is past
+// both the map's fade-in from black (`fade_in_done`) and the moment the loading
+// screen's marks slide off (`gui_start_move`): the menu then lets the loading screen
+// go and opens its first page at once. A define a mod made odd counts as 0.
+inline float intro_time_past(float fade_in_done, float gui_start_move) noexcept {
+    const auto usable = [](float value) { return value == value && value >= 0.0f && value < 1.0e6f ? value : 0.0f; };
+    const float target = std::max(usable(fade_in_done), usable(gui_start_move));
+    return std::max(target + 1.0f, target * 1.01f);
 }
 
 // Whether a reset_game needs the validation of Hamweard's return (hamweard#88): it
