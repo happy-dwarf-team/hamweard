@@ -10,7 +10,7 @@ the runs that back this page are in [testing.md](testing.md).
 | --- | --- | --- |
 | `0x815CAE`, the Exit to Menu branch of the in-game idler's tick | sets the exit and restart flags: the game quits and starts again | in single player releases the campaign's leftovers, queues a new main menu and resumes at the stock epilogue; in a multiplayer session, the game's restart |
 | `0x111DFD7`, Back on the country selection screen | the same flags | in single player queues the switch for the menu's next tick; in a multiplayer lobby, the game's restart |
-| slot `+0x20` of the frontend idler vtable | the frontend tick | runs the queued switch, destroys the last campaign's windows, resets the world once the old idler is gone, forgets the achievement list the last loaded save carried and puts a map changed by a canal or Random New World back, or restarts the game if it cannot, then the stock tick |
+| slot `+0x20` of the frontend idler vtable | the frontend tick | runs the queued switch, destroys the last campaign's windows, resets the world once the old idler is gone, forgets the achievement list the last loaded save carried, the achievements the last campaign unlocked and whether it saved to the cloud, and puts a map changed by a canal or Random New World back, or restarts the game if it cannot, then the stock tick |
 | slot `+0x30` of the frontend idler vtable | builds the menu, starting with the loading screen | clears the last campaign's map objects first, so unit banners do not stand on the loading screen |
 | `0x11BBD10`, the loading screen's update | fades the loading screen out over the main menu's intro | at the first frame of a main menu a return made, answers that the loading screen is done, and that menu starts with its intro time past the fade-in and the slide-off of its panels, so a return does not play the start-up intro again; start-up keeps it (an idea of [EU4 Harmony](https://github.com/KisinTheFlame/eu4-harmony), MIT) |
 | `0x468430`, the clear of the custom nations | forgets the nations of the lobby, only when a campaign starts | calls it on every return too, or a nation designed and left behind by **Back** would join the next campaign |
@@ -61,6 +61,8 @@ Anbennar the largest was about 60 MB per **Back** and per campaign. In the lab:
 Below 1 GB of the system's commit limit, a return restarts the game instead. The time of a return
 stayed the same over 40 returns in a row. The windows a campaign and the main menu leave in the GUI
 root are destroyed at the next return ([below](#why-are-a-campaigns-windows-destroyed)).
+
+At the new main menu's first frame the plugin asks the heaps to give back their free pages (`HeapSetInformation` with `HeapOptimizeResources`) and logs how much the process's commit fell (`the heaps gave back … MB of free pages`).
 
 ## Which leaks does a return fix?
 
@@ -226,6 +228,25 @@ it stays loaded, and the last sprite that hides releases its texture as usual. `
 each type kept so, with its count (`sprite types still shown stay loaded with group …`); a return
 without that line had nothing left counting. The game's exit and a device reset unload as before,
 and at the first menu no in-game sprite has shown yet, so nothing changes there.
+
+## What else does a return forget?
+
+The process keeps a few things that only its start sets, and a return makes them as a fresh start
+has them:
+
+- **The achievements the last campaign unlocked** (`+0x50` of the achievements manager). A new
+  campaign's start empties only its lists of possible achievements, and nothing else empties this
+  one, so a new campaign's saves would carry them as `completed_achievements`.
+- **The country a loaded save's player must have** (`+0x80` of the achievements manager). It is
+  `---` at start-up; reading the Continue game record writes the save's country there only when it
+  finds the record. A return sets it back before it reads the record.
+- **The cloud save flag** (`+0x7481` of the game state). An ironman start and a cloud save's load
+  set it, and the ironman exit save reads it to pick the cloud over the disk. Without the reset, a
+  local ironman save loaded after a cloud campaign wrote its exit save to the cloud.
+
+These, and giving back the heap's free pages, follow
+[EU4 Harmony](https://github.com/KisinTheFlame/eu4-harmony) (MIT), checked against eu4.exe in the
+lab.
 
 ## What comes from EU4 Menu Patch?
 
