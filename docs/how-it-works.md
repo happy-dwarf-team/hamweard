@@ -13,6 +13,7 @@ the runs that back this page are in [testing.md](testing.md).
 | slot `+0x20` of the frontend idler vtable | the frontend tick | runs the queued switch, destroys the last campaign's windows, resets the world once the old idler is gone, forgets the achievement list the last loaded save carried, the achievements the last campaign unlocked and whether it saved to the cloud, and puts a map changed by a canal or Random New World back, or restarts the game if it cannot, then the stock tick |
 | slot `+0x30` of the frontend idler vtable | builds the menu, starting with the loading screen | clears the last campaign's map objects first, so unit banners do not stand on the loading screen |
 | `0x11BBD10`, the loading screen's update | fades the loading screen out over the main menu's intro | at the first frame of a main menu a return made, answers that the loading screen is done, and that menu starts with its intro time past the fade-in and the slide-off of its panels, so a return does not play the start-up intro again; start-up keeps it (an idea of [EU4 Harmony](https://github.com/KisinTheFlame/eu4-harmony), MIT) |
+| `0x16C3028`, the texture loader's resize of a texture's transparency mask | resizes a bit vector that never gives back its words | frees a buffer larger than the new texture needs first (see [Which leaks does a return fix?](#which-leaks-does-a-return-fix)) |
 | `0x468430`, the clear of the custom nations | forgets the nations of the lobby, only when a campaign starts | calls it on every return too, or a nation designed and left behind by **Back** would join the next campaign |
 | `0x890D00`, Random New World | builds a Random New World map | the same, and before the first such map or canal the plugin copies the map's links, naval distances, the provinces' flags, passable neighbours and tree counts, and the colonial region definitions, to put them back after the world reset |
 | `0x78F250`, the canals' application | rewrites the map's neighbours for a canal | the same, and before the first canal or Random New World map the plugin copies the map as above |
@@ -78,6 +79,12 @@ each of these at a return (heap tracer in the lab):
   deletes the branches only while the world resets, a new campaign moves the history in, or a
   save's load destroys the old history; the rest of the game, its exit among it, keeps the
   stock destructor.
+- **Transparency masks.** Each texture ID keeps a bit mask of its texture's transparent pixels,
+  and a resize of such a mask never gives back its words. IDs pass from texture to texture as
+  textures load again at a return, so a mask kept the buffer of the largest texture its ID ever
+  had. The plugin frees a buffer larger than the new texture needs before the loader resizes it;
+  a return logs the kilobytes freed since the last one. Found by
+  [EU4 Harmony](https://github.com/KisinTheFlame/eu4-harmony) (MIT), about 0.74 MB a return there.
 - **Idea group tables.** Each country gets a `bool[]` of its idea groups when the country files
   are read, and the country's destructor never frees it: 2.6 MB per return with Anbennar, 0.8 MB
   without mods. The plugin frees them with the game's own `delete[]` just before the reset.

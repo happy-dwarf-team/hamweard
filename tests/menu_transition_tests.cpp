@@ -10,6 +10,7 @@
 #include "menu_transition.hpp"
 #include "rebel_factions.hpp"
 #include "strength_caches.hpp"
+#include "texture_masks.hpp"
 
 #include <array>
 #include <cstdio>
@@ -51,6 +52,17 @@ int main() {
     check(hamweard::intro_time_past(-1.0f, std::numeric_limits<float>::quiet_NaN()) >= 1.0f, "odd defines count as 0");
     check(hamweard::intro_time_past(1.0e9f, 2.0f) > 2.0f && hamweard::intro_time_past(1.0e9f, 2.0f) < 10.0f,
           "a huge define is not followed");
+    check(hamweard::mask_bytes_needed(0) == 0 && hamweard::mask_bytes_needed(1) == 4 &&
+              hamweard::mask_bytes_needed(32) == 4 && hamweard::mask_bytes_needed(33) == 8,
+          "a mask's words round up to 32 bits");
+    check(hamweard::mask_buffer_too_large(4096, 64 * 64), "a 128x128 mask's buffer given a 64x64 texture goes");
+    check(!hamweard::mask_buffer_too_large(512, 64 * 64), "a buffer that fits the texture stays");
+    check(!hamweard::mask_buffer_too_large(256, 64 * 64), "a smaller buffer is the resize's to grow");
+    check(hamweard::mask_block_shift_valid(8) && hamweard::mask_block_shift_valid(0x27),
+          "a big buffer's block starts 8 to 39 bytes before it");
+    check(!hamweard::mask_block_shift_valid(0) && !hamweard::mask_block_shift_valid(7) &&
+              !hamweard::mask_block_shift_valid(0x28),
+          "any other distance is not the allocator's layout");
     {
         std::array<std::uint8_t, 2 * hamweard::adjacency_size> saved{}, current{};
         for (std::size_t i = 0; i < saved.size(); ++i) saved[i] = current[i] = static_cast<std::uint8_t>(i);
