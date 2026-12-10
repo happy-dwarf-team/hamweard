@@ -82,6 +82,18 @@ constexpr bool reset_needs_validation(bool keep_history, bool already_reloading,
     return !keep_history && !already_reloading && !multiplayer() && !idler_validates();
 }
 
+// Whose reset_game the plugin frees the lost memory around, for the log; null for
+// none. Hamweard's own reset of a return (`own`) frees around its call already.
+// The others are the game's: when a save loads inside a campaign, and on the
+// country selection screen once a save was picked there (one that
+// reset_needs_validation asks for).
+constexpr const char* freed_game_reset(bool own, bool load_in_campaign, bool on_frontend) noexcept {
+    if (own) return nullptr;
+    if (load_in_campaign) return "a save loads";
+    if (on_frontend) return "a reset on the frontend";
+    return nullptr;
+}
+
 // SetNextIdler hands the new idler over on a later frame. The world is reset
 // only after that hand-over has destroyed the outgoing idler: once the menu is
 // both the updating and the current idler and nothing is queued after it.

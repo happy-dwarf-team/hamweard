@@ -159,6 +159,14 @@ int main() {
     check(std::string_view(hamweard::restart_reason(false, true, 0)) == "in a multiplayer session",
           "multiplayer is named before the memory");
 
+    // The resets the game runs itself that get what they lose freed around them.
+    check(hamweard::freed_game_reset(true, false, false) == nullptr, "Hamweard's own reset frees by itself");
+    check(hamweard::freed_game_reset(true, true, true) == nullptr, "and only once");
+    check(std::string_view(hamweard::freed_game_reset(false, true, false)) == "a save loads", "a load in a campaign frees");
+    check(std::string_view(hamweard::freed_game_reset(false, false, true)) == "a reset on the frontend",
+          "a reset on the country selection screen frees");
+    check(hamweard::freed_game_reset(false, false, false) == nullptr, "any other reset runs as stock");
+
     // hamweard#88: a reset on the frontend gets the validation of a fresh start.
     {
         int multiplayer_asked = 0, idler_asked = 0;

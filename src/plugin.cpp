@@ -738,7 +738,9 @@ void on_reset_gamestate(void* idler, bool keep_history) noexcept {
     g_reset_gamestate.next(idler, keep_history);
     g_load_reset_next.store(false);
 }
-bool reset_of_a_load(void* app, bool keep_history);
+// Runs the game's reset, with what it would lose freed around it when it is a load's
+// or the frontend's.
+void run_game_reset(void* app, bool keep_history, bool on_frontend);
 
 void on_reset_game(void* app, bool keep_history) noexcept {
     const auto idler_validates = [app] {
@@ -753,7 +755,7 @@ void on_reset_game(void* app, bool keep_history) noexcept {
         if (!*g_trigger_db) game(sym::trigger_db_create);
         g_history_reloading = true;  // validated at the reset's first walk of the history
     }
-    if (!reset_of_a_load(app, keep_history)) g_reset_game.next(app, keep_history);
+    run_game_reset(app, keep_history, frontend_reset);
     validate_reloaded_history();  // a reset that did not walk the history
     if (frontend_reset) name_provinces_as_setup();
 }
@@ -1988,7 +1990,8 @@ CotFreed free_old_cot_modifiers(std::uint32_t world) {
 // What reset_game loses, freed around it: in Hamweard's reset of a return, and in the reset the
 // game runs itself when a save loads inside a campaign (reset_gamestate, from the load of the
 // save, before it reads the save), which lost the same (lab, 22 November
-// 2026: 4-5 MB per load of a 1719 save, kept until the process ended).
+// 2026: 4-5 MB per load of a 1719 save, kept until the process ended). So does the one of the
+// country selection screen, when a bookmark or a date follows a save picked there.
 struct ResetFreed {
     std::size_t idea_groups = 0, estate_values = 0, trade_nodes = 0;
     CotFreed cot;
@@ -2030,18 +2033,21 @@ template <class Reset> ResetFreed free_around_reset(Reset&& reset) {
     return n;
 }
 
-// The reset of a save's load inside a campaign (reset_gamestate's): runs it and returns true.
-// Hamweard's own reset frees around its call already.
-bool reset_of_a_load(void* app, bool keep_history) {
-    if (!g_load_reset_next.exchange(false) || g_free_else.load(std::memory_order_relaxed) > 0) return false;
+void run_game_reset(void* app, bool keep_history, bool on_frontend) {
+    const bool load_in_campaign = g_load_reset_next.exchange(false);
+    const char* why = hamweard::freed_game_reset(g_free_else.load(std::memory_order_relaxed) > 0, load_in_campaign,
+                                                 on_frontend);
+    if (!why) {
+        g_reset_game.next(app, keep_history);
+        return;
+    }
     const ResetFreed n = free_around_reset([&] { g_reset_game.next(app, keep_history); });
-    host().info("a save loads: memory its reset would lose: {} idea group tables, {} estate modifiers, {} center-of-trade modifiers ({} others kept), {} historical characters freed ({} in the store, {} others kept), {} leaders freed ({} of them mercenaries, {} others kept), {} rebel factions freed ({} others kept), {} AI army agents freed ({} others kept), {} trade node definitions freed",
-                n.idea_groups, n.estate_values, n.cot.freed, n.cot.kept, g_characters_freed.freed,
+    host().info("{}: memory the reset would lose: {} idea group tables, {} estate modifiers, {} center-of-trade modifiers ({} others kept), {} historical characters freed ({} in the store, {} others kept), {} leaders freed ({} of them mercenaries, {} others kept), {} rebel factions freed ({} others kept), {} AI army agents freed ({} others kept), {} trade node definitions freed",
+                why, n.idea_groups, n.estate_values, n.cot.freed, n.cot.kept, g_characters_freed.freed,
                 g_characters_freed.in_store, g_characters_freed.other, g_leaders_freed.freed,
                 g_leaders_freed.mercenaries, g_leaders_freed.other, g_factions_freed.freed, g_factions_freed.other,
                 g_agents_freed.load(std::memory_order_relaxed), g_agents_kept.load(std::memory_order_relaxed),
                 n.trade_nodes);
-    return true;
 }
 
 void reset_world(Bytes app) {
