@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.8.0](https://github.com/happy-dwarf-team/hamweard/compare/v1.7.1...v1.8.0) (2026-12-10)
+
+
+### Features
+
+* **log:** memory figures in the low-memory restart line ([#148](https://github.com/happy-dwarf-team/hamweard/issues/148)) ([679415c](https://github.com/happy-dwarf-team/hamweard/commit/679415c9f10a6c1bff3807fa2393c40d4612c3da))
+* skip the main menu's intro after a return ([#151](https://github.com/happy-dwarf-team/hamweard/issues/151)) ([e2a7965](https://github.com/happy-dwarf-team/hamweard/commit/e2a796564b7de57978e01c770f38aa5dc699cac8))
+
+
+### Bug Fixes
+
+* delete the history blocks the clear of a country and a Random New World map leave ([#133](https://github.com/happy-dwarf-team/hamweard/issues/133)) ([65385ff](https://github.com/happy-dwarf-team/hamweard/commit/65385ff87c204ad243b2d0325d7e8659098e0813))
+* forget the last campaign's achievements, expected player and cloud flag at a return; give heap pages back ([#150](https://github.com/happy-dwarf-team/hamweard/issues/150)) ([d103310](https://github.com/happy-dwarf-team/hamweard/commit/d1033104a527863f7047f9d632837165c085fba1))
+* free the subject modifiers the clear of a country's cached data drops ([#132](https://github.com/happy-dwarf-team/hamweard/issues/132)) ([c21af7d](https://github.com/happy-dwarf-team/hamweard/commit/c21af7dc7689b991b27ac2180e275a8d5348c19c))
+* free what the reset on the country selection screen loses ([#155](https://github.com/happy-dwarf-team/hamweard/issues/155)) ([aac0085](https://github.com/happy-dwarf-team/hamweard/commit/aac0085edee4a675a42dc355181ae372b766ab48))
+* **reset:** keep a sprite type a window still shows loaded through the menu's unload ([#149](https://github.com/happy-dwarf-team/hamweard/issues/149)) ([e4d17b0](https://github.com/happy-dwarf-team/hamweard/commit/e4d17b0f384c6ba483d03826045ef9ce52a009e3))
+* restart on Shift only when the game is the window in front ([#154](https://github.com/happy-dwarf-team/hamweard/issues/154)) ([bb8348a](https://github.com/happy-dwarf-team/hamweard/commit/bb8348a6feacf6f001a9917c282c62bbedc23994))
+
+
+### Performance
+
+* let a texture ID's transparency mask keep only its current texture's buffer ([#152](https://github.com/happy-dwarf-team/hamweard/issues/152)) ([c748291](https://github.com/happy-dwarf-team/hamweard/commit/c748291dd23503ef5512022af6ecfb3d847dd6e3))
+
+
+### Build
+
+* **symbols:** Hamweard now needs Anvil 1.10 or newer (was 1.9), because it checks the game's code by its digest instead of a copy of its bytes; nothing else changes for players ([#130](https://github.com/happy-dwarf-team/hamweard/issues/130)) ([3f0f1ca](https://github.com/happy-dwarf-team/hamweard/commit/3f0f1ca0a83a2e051361ae1f9abb0ba09f400840))
+
 ## [1.7.1](https://github.com/happy-dwarf-team/hamweard/compare/v1.7.0...v1.7.1) (2026-11-24)
 
 
