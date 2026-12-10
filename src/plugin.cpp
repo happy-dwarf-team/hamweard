@@ -771,11 +771,20 @@ int on_multiplayer_availability(void* view) {
                                               potential_corruption());
 }
 
-// Whether Shift is down now. Both blocks run on the main thread in the frame
-// that handles the click that leaves (Quit on the end-of-game screen, Back), a
+// Whether the game is the program in front. The keyboard is one for the whole
+// system, so a Shift held to type in another window is not meant for the game.
+bool game_in_front() {
+    DWORD process = 0;
+    const HWND front = GetForegroundWindow();
+    return front && GetWindowThreadProcessId(front, &process) && process == GetCurrentProcessId();
+}
+
+// Whether Shift is down now, for the game. Both blocks run on the main thread in the
+// frame that handles the click that leaves (Quit on the end-of-game screen, Back), a
 // moment after it, so the key's physical state is the one of that click;
 // GetKeyState adds what the window's messages last said.
 bool shift_held() {
+    if (!game_in_front()) return false;
     return ((GetAsyncKeyState(VK_SHIFT) | GetKeyState(VK_SHIFT)) & 0x8000) != 0;
 }
 
