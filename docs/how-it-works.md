@@ -155,6 +155,12 @@ the 1719 save in a campaign it freed 1,380 idea group tables, 1,096 estate modif
 characters, 4,313 leaders and 1,312 rebel factions. The battle results a save's wars read are
 still lost at each load.
 
+### A bookmark after a save on the country selection screen
+
+Pick a save in the single player list and then a bookmark or a date, and the country selection
+screen runs the same world reset before the campaign starts, with the save's world in memory.
+The plugin frees the same things around it. Not in a multiplayer lobby.
+
 ## Which leaks grow during play?
 
 Four leaks grow while you play, with or without a return. Hamweard frees them in the whole game:
